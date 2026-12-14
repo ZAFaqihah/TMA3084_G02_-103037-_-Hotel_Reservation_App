@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'botanical_theme.dart';
 import 'hotel.dart';
 import 'hotel_repository.dart';
 
-/// Icons a hotel can use. The key is what is saved in Firestore.
 const hotelIcons = <String, IconData>{
   'hotel': Icons.hotel,
   'beach': Icons.beach_access,
@@ -12,7 +12,6 @@ const hotelIcons = <String, IconData>{
   'spa': Icons.spa,
 };
 
-/// The service page: list, add, edit and delete hotels (CRUD).
 class HotelsPage extends StatelessWidget {
   const HotelsPage({super.key, required this.repository});
 
@@ -29,8 +28,11 @@ class HotelsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: BotanicalColors.powderedLilacGrey,
       appBar: AppBar(title: const Text('Hotels')),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: BotanicalColors.sorbetStem,
+        foregroundColor: BotanicalColors.inkDark,
         tooltip: 'Add hotel',
         onPressed: () => _edit(context),
         child: const Icon(Icons.add),
@@ -46,23 +48,45 @@ class HotelsPage extends StatelessWidget {
           }
           final hotels = snapshot.data!;
           if (hotels.isEmpty) {
-            return const Center(child: Text('No hotels yet. Tap + to add one.'));
+            return const Center(
+              child: Text('No hotels yet. Tap + to add one.'),
+            );
           }
           return ListView.builder(
+            padding: const EdgeInsets.all(14),
             itemCount: hotels.length,
             itemBuilder: (context, i) {
               final h = hotels[i];
-              return ListTile(
-                leading: Icon(hotelIcons[h.iconKey] ?? Icons.hotel),
-                title: Text(h.name),
-                subtitle: Text(h.description.isEmpty
-                    ? '${h.latitude}, ${h.longitude}'
-                    : h.description),
-                onTap: () => _edit(context, h),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete),
-                  tooltip: 'Delete ${h.name}',
-                  onPressed: () => repository.delete(h.id),
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: BotanicalColors.petalGlaze.withValues(
+                      alpha: 0.45,
+                    ),
+                    child: Icon(
+                      hotelIcons[h.iconKey] ?? Icons.hotel,
+                      color: BotanicalColors.dustyOrchid,
+                    ),
+                  ),
+                  title: Text(
+                    h.name,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    h.description.isEmpty
+                        ? '${h.latitude}, ${h.longitude}'
+                        : h.description,
+                  ),
+                  onTap: () => _edit(context, h),
+                  trailing: IconButton(
+                    icon: const Icon(
+                      Icons.delete,
+                      color: BotanicalColors.dustyOrchid,
+                    ),
+                    tooltip: 'Delete ${h.name}',
+                    onPressed: () => repository.delete(h.id),
+                  ),
                 ),
               );
             },
@@ -85,12 +109,15 @@ class _HotelDialog extends StatefulWidget {
 class _HotelDialogState extends State<_HotelDialog> {
   final _formKey = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.hotel?.name);
-  late final _description =
-      TextEditingController(text: widget.hotel?.description);
-  late final _lat =
-      TextEditingController(text: widget.hotel?.latitude.toString());
-  late final _lng =
-      TextEditingController(text: widget.hotel?.longitude.toString());
+  late final _description = TextEditingController(
+    text: widget.hotel?.description,
+  );
+  late final _lat = TextEditingController(
+    text: widget.hotel?.latitude.toString(),
+  );
+  late final _lng = TextEditingController(
+    text: widget.hotel?.longitude.toString(),
+  );
   late String _icon = widget.hotel?.iconKey ?? 'hotel';
 
   @override
@@ -127,6 +154,7 @@ class _HotelDialogState extends State<_HotelDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      backgroundColor: BotanicalColors.powderedLilacGrey,
       title: Text(widget.hotel == null ? 'Add hotel' : 'Edit hotel'),
       content: Form(
         key: _formKey,
@@ -149,7 +177,9 @@ class _HotelDialogState extends State<_HotelDialog> {
               TextFormField(
                 controller: _lat,
                 keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true, signed: true),
+                  decimal: true,
+                  signed: true,
+                ),
                 decoration: const InputDecoration(labelText: 'Latitude'),
                 validator: (v) => _number(v, -90, 90),
               ),
@@ -157,7 +187,9 @@ class _HotelDialogState extends State<_HotelDialog> {
               TextFormField(
                 controller: _lng,
                 keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true, signed: true),
+                  decimal: true,
+                  signed: true,
+                ),
                 decoration: const InputDecoration(labelText: 'Longitude'),
                 validator: (v) => _number(v, -180, 180),
               ),
@@ -167,6 +199,7 @@ class _HotelDialogState extends State<_HotelDialog> {
                 children: [
                   for (final e in hotelIcons.entries)
                     ChoiceChip(
+                      selectedColor: BotanicalColors.sorbetStem,
                       label: Icon(e.value),
                       tooltip: e.key,
                       selected: _icon == e.key,
