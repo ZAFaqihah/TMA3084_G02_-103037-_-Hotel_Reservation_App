@@ -33,3 +33,7 @@ coverage/
 *.keystore
 
 env.json
+
+key.properties
+**/*.jks
+**/*.keystore
