@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'botanical_theme.dart';
 
@@ -9,6 +10,7 @@ class BookingConfirmationPage extends StatelessWidget {
   final int guestCount;
   final String roomType; // 'Single', 'Double', or 'Family'
   final bool includeBreakfast;
+  final String? bookingReference;
 
   const BookingConfirmationPage({
     super.key,
@@ -18,10 +20,27 @@ class BookingConfirmationPage extends StatelessWidget {
     required this.guestCount,
     required this.roomType,
     required this.includeBreakfast,
+    this.bookingReference,
   });
+
+  String get _resolvedBookingReference {
+    final customRef = bookingReference?.trim();
+    if (customRef != null && customRef.isNotEmpty) {
+      return customRef;
+    }
+    final cleanDate = bookingDate.replaceAll(RegExp(r'[^0-9A-Za-z]'), '');
+    final digitsOnly = phoneNumber.replaceAll(RegExp(r'[^0-9]'), '');
+    final suffix = digitsOnly.length >= 4
+        ? digitsOnly.substring(digitsOnly.length - 4)
+        : (digitsOnly.isNotEmpty ? digitsOnly : '0000');
+    final datePart = cleanDate.isNotEmpty ? cleanDate : 'RES';
+    return 'BK-$datePart-$suffix';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final referenceCode = _resolvedBookingReference;
+
     return Scaffold(
       backgroundColor: BotanicalColors.powderedLilacGrey,
       appBar: AppBar(
@@ -140,6 +159,40 @@ class BookingConfirmationPage extends StatelessWidget {
                       ),
                     ),
                     _buildReceiptRow(
+                      icon: Icons.confirmation_number_outlined,
+                      label: 'Booking Reference',
+                      value: referenceCode,
+                      trailing: Builder(
+                        builder: (buttonContext) => IconButton(
+                          tooltip: 'Copy booking reference',
+                          icon: const Icon(
+                            Icons.copy_rounded,
+                            size: 18,
+                            color: BotanicalColors.dustyOrchid,
+                          ),
+                          onPressed: () {
+                            Clipboard.setData(
+                              ClipboardData(text: referenceCode),
+                            );
+                            ScaffoldMessenger.of(buttonContext)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(
+                                  content: const Text(
+                                    'Booking reference copied!',
+                                  ),
+                                  backgroundColor: BotanicalColors.inkDark,
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              );
+                          },
+                        ),
+                      ),
+                    ),
+                    _buildReceiptRow(
                       icon: Icons.person_outline_rounded,
                       label: 'Name Booked',
                       value: guestName,
@@ -203,12 +256,13 @@ class BookingConfirmationPage extends StatelessWidget {
     required IconData icon,
     required String label,
     required String value,
+    Widget? trailing,
     bool isLast = false,
   }) {
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
@@ -243,6 +297,7 @@ class BookingConfirmationPage extends StatelessWidget {
               ],
             ),
           ),
+          ?trailing,
         ],
       ),
     );
