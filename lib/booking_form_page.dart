@@ -1,11 +1,31 @@
 import 'package:flutter/material.dart';
 
+import 'ai_page.dart';
+import 'ai_service.dart';
+import 'auth_service.dart';
+import 'hotel_repository.dart';
+import 'hotels_page.dart';
+import 'location_service.dart';
+import 'map_page.dart';
 import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
 
 class BookingFormPage extends StatefulWidget {
-  const BookingFormPage({super.key});
+  const BookingFormPage({
+    super.key,
+    this.hotelRepository,
+    this.reservations,
+    this.ai,
+    this.auth,
+  });
+
+  /// All four are optional so the Lab 06 tests can still build this page
+  /// with no arguments. The real app passes them in (see main.dart).
+  final HotelRepository? hotelRepository;
+  final ReservationRepository? reservations;
+  final AiService? ai;
+  final AuthService? auth;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -56,7 +76,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final formIsValid = _formKey.currentState!.validate();
     final dateError = validateCheckIn(_checkIn);
     final policyError = validateAgreement(_accepted);
@@ -67,6 +87,31 @@ class _BookingFormPageState extends State<BookingFormPage> {
     if (!formIsValid || dateError != null || policyError != null) return;
 
     final guest = _nameController.text.trim();
+    final repo = widget.reservations;
+    if (repo != null) {
+      try {
+        await repo.add(
+          Reservation(
+            guestName: guest,
+            phone: _phoneController.text.trim(),
+            checkIn: _checkIn!,
+            guests: _guests.round(),
+            roomType: _room.name,
+            breakfast: _breakfast,
+            userEmail: widget.auth?.currentEmail,
+          ),
+        );
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save the booking. Try again.'),
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
+    }
     final checkInText = MaterialLocalizations.of(
       context,
     ).formatShortDate(_checkIn!);
@@ -109,7 +154,54 @@ class _BookingFormPageState extends State<BookingFormPage> {
     final policyError = _policyError;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Book a Room')),
+      appBar: AppBar(
+        title: const Text('Book a Room'),
+        actions: [
+          if (widget.hotelRepository != null)
+            IconButton(
+              icon: const Icon(Icons.hotel),
+              tooltip: 'Manage hotels',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      HotelsPage(repository: widget.hotelRepository!),
+                ),
+              ),
+            ),
+          if (widget.ai != null)
+            IconButton(
+              icon: const Icon(Icons.auto_awesome),
+              tooltip: 'Ask AI',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => AiPage(service: widget.ai!),
+                ),
+              ),
+            ),
+          IconButton(
+            icon: const Icon(Icons.map),
+            tooltip: 'Hotel map',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (context) => MapPage(
+                  repository:
+                      widget.hotelRepository ?? InMemoryHotelRepository(),
+                  locationService: GeolocatorLocationService(),
+                ),
+              ),
+            ),
+          ),
+          if (widget.auth != null)
+            IconButton(
+              icon: const Icon(Icons.logout),
+              tooltip: 'Sign out',
+              onPressed: () => widget.auth!.signOut(),
+            ),
+        ],
+      ),
       body: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteraction,

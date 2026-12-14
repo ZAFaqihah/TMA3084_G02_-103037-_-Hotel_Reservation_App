@@ -31,3 +31,5 @@ coverage/
 **/android/.gradle/
 *.jks
 *.keystore
+
+env.json
