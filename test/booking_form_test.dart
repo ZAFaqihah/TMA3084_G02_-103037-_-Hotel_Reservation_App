@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lesson_08_widgets/booking_form_page.dart';
-import 'package:lesson_08_widgets/room_list_page.dart';
+import 'package:lesson_08_widgets/booking_confirmation_page.dart';
 
 void main() {
   Widget buildTestWidget() {
@@ -114,7 +114,8 @@ void main() {
       await tester.tap(reserveButton());
       await tester.pumpAndSettle();
 
-      expect(find.byType(RoomListPage), findsOneWidget);
+      expect(find.byType(BookingConfirmationPage), findsOneWidget);
+      expect(find.text('Booking Completed!'), findsOneWidget);
     },
   );
 

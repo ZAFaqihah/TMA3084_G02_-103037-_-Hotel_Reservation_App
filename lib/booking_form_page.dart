@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'ai_page.dart';
 import 'ai_service.dart';
 import 'auth_service.dart';
+import 'booking_confirmation_page.dart';
+import 'botanical_theme.dart';
+import 'hotel.dart';
 import 'hotel_repository.dart';
 import 'hotels_page.dart';
 import 'location_service.dart';
 import 'map_page.dart';
-import 'room_list_page.dart';
 import 'room_type.dart';
 import 'validators.dart';
 
@@ -18,14 +20,20 @@ class BookingFormPage extends StatefulWidget {
     this.reservations,
     this.ai,
     this.auth,
+    this.selectedHotel,
+    this.initialCheckIn,
+    this.initialGuests,
+    this.initialPreference,
   });
 
-  /// All four are optional so the Lab 06 tests can still build this page
-  /// with no arguments. The real app passes them in (see main.dart).
   final HotelRepository? hotelRepository;
   final ReservationRepository? reservations;
   final AiService? ai;
   final AuthService? auth;
+  final Hotel? selectedHotel;
+  final DateTime? initialCheckIn;
+  final int? initialGuests;
+  final RoomPreference? initialPreference;
 
   @override
   State<BookingFormPage> createState() => _BookingFormPageState();
@@ -45,13 +53,24 @@ class _BookingFormPageState extends State<BookingFormPage> {
   String? _policyError;
 
   @override
+  void initState() {
+    super.initState();
+    _checkIn = widget.initialCheckIn;
+    if (widget.initialGuests != null) {
+      _guests = widget.initialGuests!.clamp(1, 6).toDouble();
+    }
+    if (widget.initialPreference != null) {
+      _room = widget.initialPreference!;
+    }
+  }
+
+  @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
     super.dispose();
   }
 
-  // Animation 1: error messages fade in.
   Widget _fadeIn(Widget child) {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -115,18 +134,34 @@ class _BookingFormPageState extends State<BookingFormPage> {
     final checkInText = MaterialLocalizations.of(
       context,
     ).formatShortDate(_checkIn!);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Booking saved for $guest')));
-    Navigator.push(
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: BotanicalColors.sorbetStem,
+        content: Text(
+          'Booking saved for $guest',
+          style: const TextStyle(
+            color: BotanicalColors.inkDark,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+    final formattedRoomType =
+        '${_room.name[0].toUpperCase()}${_room.name.substring(1)}';
+
+    Navigator.pushReplacement(
       context,
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 500),
-        pageBuilder: (context, animation, secondaryAnimation) => RoomListPage(
-          preferred: _room,
-          guests: _guests.round(),
-          checkIn: checkInText,
-        ),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            BookingConfirmationPage(
+              guestName: guest,
+              phoneNumber: _phoneController.text.trim(),
+              bookingDate: checkInText,
+              guestCount: _guests.round(),
+              roomType: formattedRoomType,
+              includeBreakfast: _breakfast,
+            ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
@@ -154,6 +189,7 @@ class _BookingFormPageState extends State<BookingFormPage> {
     final policyError = _policyError;
 
     return Scaffold(
+      backgroundColor: BotanicalColors.powderedLilacGrey,
       appBar: AppBar(
         title: const Text('Book a Room'),
         actions: [
@@ -210,6 +246,36 @@ class _BookingFormPageState extends State<BookingFormPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.selectedHotel != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: BotanicalColors.sorbetStem,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.spa_rounded,
+                        color: BotanicalColors.inkDark,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Reserving: ${widget.selectedHotel!.name}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: BotanicalColors.inkDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               Container(
                 width: double.infinity,
                 height: 150,
@@ -245,7 +311,10 @@ class _BookingFormPageState extends State<BookingFormPage> {
               const SizedBox(height: 16),
               OutlinedButton.icon(
                 onPressed: _pickDate,
-                icon: const Icon(Icons.calendar_month),
+                icon: const Icon(
+                  Icons.calendar_month,
+                  color: BotanicalColors.dustyOrchid,
+                ),
                 label: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   child: Text(
@@ -264,16 +333,32 @@ class _BookingFormPageState extends State<BookingFormPage> {
                   child: _fadeIn(Text(dateError, style: errorStyle)),
                 ),
               const SizedBox(height: 16),
-              Text('Guests: ${_guests.round()}'),
+              Text(
+                'Guests: ${_guests.round()}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: BotanicalColors.inkDark,
+                ),
+              ),
               Slider(
                 value: _guests,
                 min: 1,
                 max: 6,
                 divisions: 5,
+                activeColor: BotanicalColors.dustyOrchid,
+                inactiveColor: BotanicalColors.petalGlaze,
                 label: _guests.round().toString(),
                 onChanged: (value) => setState(() => _guests = value),
               ),
               SegmentedButton<RoomPreference>(
+                style: ButtonStyle(
+                  backgroundColor: WidgetStateProperty.resolveWith((states) {
+                    if (states.contains(WidgetState.selected)) {
+                      return BotanicalColors.sorbetStem;
+                    }
+                    return Colors.white;
+                  }),
+                ),
                 segments: const [
                   ButtonSegment(
                     value: RoomPreference.single,
@@ -294,11 +379,13 @@ class _BookingFormPageState extends State<BookingFormPage> {
               ),
               SwitchListTile(
                 title: const Text('Include breakfast'),
+                activeThumbColor: BotanicalColors.dustyOrchid,
                 value: _breakfast,
                 onChanged: (value) => setState(() => _breakfast = value),
               ),
               CheckboxListTile(
                 title: const Text('I accept the hotel policy'),
+                activeColor: BotanicalColors.dustyOrchid,
                 value: _accepted,
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (bool? value) {
@@ -316,6 +403,8 @@ class _BookingFormPageState extends State<BookingFormPage> {
               const SizedBox(height: 16),
               FilledButton(
                 style: FilledButton.styleFrom(
+                  backgroundColor: BotanicalColors.dustyOrchid,
+                  foregroundColor: Colors.white,
                   shape: const StadiumBorder(),
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
